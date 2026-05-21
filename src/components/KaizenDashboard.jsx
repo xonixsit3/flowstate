@@ -1,17 +1,21 @@
-import { useRef, useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, TrendingUp, Clock, X, Trophy, BarChart2, Calendar, Target, Activity, Download, Upload } from 'lucide-react';
+import { Flame, TrendingUp, Clock, X, Trophy, BarChart2, Calendar, Target, Activity, Download, Upload, Sparkles } from 'lucide-react';
+import { getReflectionInsights, categorizeReflectionBatch } from '../utils/reflectionAnalyzer';
 
 export default function KaizenDashboard({ tracker, isOpen, onClose }) {
   const restoreInputRef = useRef(null);
   const [backupStatus, setBackupStatus] = useState('');
-  const { 
+  const [aiInsight, setAiInsight] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const {
     activePath,
-    currentStreak, 
-    todayMinutes, 
-    yesterdayMinutes, 
-    totalMinutes, 
-    favoriteMode, 
+    currentStreak,
+    todayMinutes,
+    yesterdayMinutes,
+    totalMinutes,
+    favoriteMode,
     averageFocusRating,
     recentReflections,
     weeklyTotalMinutes,
@@ -19,11 +23,33 @@ export default function KaizenDashboard({ tracker, isOpen, onClose }) {
     consistencyScore,
     bestDay,
     dashboardInsight,
-    sevenDayHistory, 
-    kaizenGoal, 
-    progress, 
-    isGoalMet 
+    sevenDayHistory,
+    kaizenGoal,
+    progress,
+    isGoalMet
   } = tracker;
+
+  useEffect(() => {
+    const analyzeReflections = async () => {
+      if (!recentReflections || recentReflections.length === 0) {
+        setAiInsight(null);
+        return;
+      }
+      setIsAnalyzing(true);
+      try {
+        const analyzed = await categorizeReflectionBatch(recentReflections);
+        const insight = getReflectionInsights(analyzed);
+        setAiInsight(insight);
+      } catch (e) {
+        console.error('AI analysis failed:', e);
+      } finally {
+        setIsAnalyzing(false);
+      }
+    };
+    if (isOpen) {
+      analyzeReflections();
+    }
+  }, [isOpen, recentReflections]);
 
   // Format today's date nicely
   const getFormattedDate = () => {
@@ -300,28 +326,24 @@ export default function KaizenDashboard({ tracker, isOpen, onClose }) {
             </div>
 
             {/* SQLite User Profile Card */}
-            <div style={{ 
-              background: 'rgba(255, 255, 255, 0.02)', 
-              borderRadius: '20px', 
-              padding: '1.1rem', 
+            <div style={{
+              background: 'rgba(255, 255, 255, 0.02)',
+              borderRadius: '20px',
+              padding: '1.1rem',
               border: '1px solid rgba(255, 255, 255, 0.06)',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.5rem',
               fontSize: '0.8rem'
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.5rem', marginBottom: '0.2rem' }}>
-                <span style={{ fontWeight: 800, color: '#818cf8', letterSpacing: '0.3px' }}>SQLite User Details</span>
-                <span style={{ fontSize: '0.65rem', color: '#818cf8', fontWeight: 800, background: 'rgba(129, 140, 248, 0.1)', padding: '2px 8px', borderRadius: '6px' }}>Local Sync</span>
-              </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#a0a0c0' }}>Display Name:</span>
                 <span style={{ fontWeight: 600, color: '#fff' }}>{tracker.profile?.username}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#a0a0c0' }}>Registered Email:</span>
+                <span style={{ color: '#a0a0c0' }}>Email:</span>
                 <span style={{ fontWeight: 600, color: '#fff', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '200px', whiteSpace: 'nowrap' }}>
-                  {tracker.profile?.email || 'N/A (Local-Only)'}
+                  {tracker.profile?.email || 'N/A'}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -421,6 +443,42 @@ export default function KaizenDashboard({ tracker, isOpen, onClose }) {
                 })}
               </div>
             </div>
+
+            {/* AI Reflection Insights */}
+            {recentReflections && recentReflections.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                style={{ background: 'linear-gradient(135deg, rgba(138, 43, 226, 0.15), rgba(0, 191, 255, 0.1))', borderRadius: '20px', padding: '1.2rem', border: '1px solid rgba(138, 43, 226, 0.3)' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.8rem' }}>
+                  <Sparkles size={18} color="#8a2be2" />
+                  <span style={{ fontWeight: 600, color: '#fff', fontSize: '0.9rem' }}>AI Insights</span>
+                  {isAnalyzing && <span style={{ fontSize: '0.7rem', color: '#a0a0c0' }}>analyzing...</span>}
+                </div>
+
+                {aiInsight ? (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ space: '1rem' }}>
+                    <div style={{ color: '#8a2be2', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      {aiInsight.dominantMood}
+                    </div>
+                    <div style={{ color: '#fff', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '0.6rem' }}>
+                      {aiInsight.insight}
+                    </div>
+                    <div style={{ background: 'rgba(138, 43, 226, 0.2)', borderRadius: '12px', padding: '0.8rem', borderLeft: '3px solid #8a2be2' }}>
+                      <div style={{ color: '#00bfff', fontSize: '0.75rem', fontWeight: 700, marginBottom: '0.3rem', textTransform: 'uppercase' }}>Recommendation</div>
+                      <div style={{ color: '#e0e0ff', fontSize: '0.85rem', lineHeight: 1.4 }}>
+                        {aiInsight.recommendation}
+                      </div>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <div style={{ color: '#a0a0c0', fontSize: '0.85rem' }}>
+                    Log a few reflections to unlock personalized insights.
+                  </div>
+                )}
+              </motion.div>
+            )}
 
           </motion.div>
         </motion.div>

@@ -7,10 +7,18 @@ const READONLY = false;
 let sqliteConn = null;
 let dbInstance = null;
 let initPromise = null;
+let isNative = null;
+
+const checkNativePlatform = () => {
+  if (isNative === null) {
+    isNative = Capacitor.isNativePlatform();
+  }
+  return isNative;
+};
 
 // Initialize native SQLite connection and tables
 export const initSQLite = async () => {
-  if (!Capacitor.isNativePlatform()) {
+  if (!checkNativePlatform()) {
     return true; // Web fallback
   }
 
@@ -59,7 +67,7 @@ export const initSQLite = async () => {
 
 // Retrieve a value by key
 export const getSQLiteValue = async (key) => {
-  if (!Capacitor.isNativePlatform()) {
+  if (!checkNativePlatform()) {
     return localStorage.getItem(key);
   }
 
@@ -82,7 +90,7 @@ export const getSQLiteValue = async (key) => {
 
 // Save a key-value pair
 export const setSQLiteValue = async (key, value) => {
-  if (!Capacitor.isNativePlatform()) {
+  if (!checkNativePlatform()) {
     localStorage.setItem(key, value);
     return;
   }
