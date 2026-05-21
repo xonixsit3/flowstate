@@ -1,15 +1,21 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars, Sparkles, Float } from '@react-three/drei';
 import { getAudioIntensity } from '../audioEngine';
 
-const canWebGLBeCreated = () => {
+let webglAvailable = null;
+
+const checkWebGLSupport = () => {
+  if (webglAvailable !== null) return webglAvailable;
+
   try {
     const canvas = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('webgl2')));
-  } catch {
-    return false;
+    const gl = canvas.getContext('webgl') || canvas.getContext('webgl2');
+    webglAvailable = !!gl;
+  } catch (e) {
+    webglAvailable = false;
   }
+  return webglAvailable;
 };
 
 const FocusScene = ({ isPlaying }) => {
@@ -85,11 +91,7 @@ const DetoxScene = ({ isPlaying }) => {
 };
 
 export default function BackgroundVisuals({ mode, isPlaying }) {
-  const [webglSupported, setWebglSupported] = useState(true);
-
-  useEffect(() => {
-    setWebglSupported(canWebGLBeCreated());
-  }, []);
+  const [webglSupported] = useState(() => checkWebGLSupport());
 
   if (!webglSupported) {
     return (

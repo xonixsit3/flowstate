@@ -7,18 +7,26 @@ const originalWarn = console.warn;
 const originalError = console.error;
 
 console.warn = function(...args) {
-  if (args[0]?.includes?.('WebGLRenderer') || args[0]?.includes?.('WebGL')) {
+  const msg = String(args[0] || '');
+  if (msg.includes('WebGLRenderer') || msg.includes('WebGL') || msg.includes('context')) {
     return;
   }
   originalWarn.apply(console, args);
 };
 
 console.error = function(...args) {
-  if (args[0]?.includes?.('WebGLRenderer') || args[0]?.includes?.('WebGL')) {
+  const msg = String(args[0] || '');
+  if (msg.includes('WebGLRenderer') || msg.includes('WebGL') || msg.includes('context')) {
     return;
   }
   originalError.apply(console, args);
 };
+
+window.addEventListener('error', (event) => {
+  if (String(event.message).includes('WebGL')) {
+    event.preventDefault();
+  }
+}, true);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
