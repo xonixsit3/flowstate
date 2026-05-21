@@ -326,38 +326,6 @@ export default function KaizenDashboard({ tracker, isOpen, onClose }) {
             </div>
 
             {/* SQLite User Profile Card */}
-            <div style={{ 
-              background: 'rgba(255, 255, 255, 0.02)', 
-              borderRadius: '20px', 
-              padding: '1.1rem', 
-              border: '1px solid rgba(255, 255, 255, 0.06)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem',
-              fontSize: '0.8rem'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.5rem', marginBottom: '0.2rem' }}>
-                <span style={{ fontWeight: 800, color: '#818cf8', letterSpacing: '0.3px' }}>SQLite User Details</span>
-                <span style={{ fontSize: '0.65rem', color: '#818cf8', fontWeight: 800, background: 'rgba(129, 140, 248, 0.1)', padding: '2px 8px', borderRadius: '6px' }}>Local Sync</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#a0a0c0' }}>Display Name:</span>
-                <span style={{ fontWeight: 600, color: '#fff' }}>{tracker.profile?.username}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#a0a0c0' }}>Registered Email:</span>
-                <span style={{ fontWeight: 600, color: '#fff', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '200px', whiteSpace: 'nowrap' }}>
-                  {tracker.profile?.email || 'N/A (Local-Only)'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#a0a0c0' }}>Training Since:</span>
-                <span style={{ fontWeight: 600, color: '#fff' }}>
-                  {tracker.profile?.createdAt ? new Date(tracker.profile.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'N/A'}
-                </span>
-              </div>
-            </div>
-
             {/* Kaizen Goal Section */}
             <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: '20px', padding: '1.2rem', border: `1px solid ${isGoalMet ? 'rgba(46, 204, 113, 0.25)' : 'rgba(255,255,255,0.06)'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
