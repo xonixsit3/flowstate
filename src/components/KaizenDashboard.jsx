@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Flame, TrendingUp, Clock, X, Trophy, BarChart2, Calendar, Target, Activity, Download, Upload, Sparkles } from 'lucide-react';
