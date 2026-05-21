@@ -121,7 +121,13 @@ const normalizeImportedData = (candidate) => {
 };
 
 export function useKaizenTracker() {
-  const [data, setData] = useState(getInitialData);
+  const [data, setData] = useState(() => {
+    const localStorageSaved = localStorage.getItem(STORAGE_KEY);
+    if (localStorageSaved) {
+      return JSON.parse(localStorageSaved);
+    }
+    return getInitialData();
+  });
   const [isStorageReady, setIsStorageReady] = useState(false);
 
   // 1. Asynchronously load stats from native SQLite database on mount.
