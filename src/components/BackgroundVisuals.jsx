@@ -1,7 +1,16 @@
-import { useRef } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Stars, Sparkles, Float } from '@react-three/drei';
 import { getAudioIntensity } from '../audioEngine';
+
+const canWebGLBeCreated = () => {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('webgl2')));
+  } catch {
+    return false;
+  }
+};
 
 const FocusScene = ({ isPlaying }) => {
   const groupRef = useRef(null);
@@ -76,6 +85,31 @@ const DetoxScene = ({ isPlaying }) => {
 };
 
 export default function BackgroundVisuals({ mode, isPlaying }) {
+  const [webglSupported, setWebglSupported] = useState(true);
+
+  useEffect(() => {
+    setWebglSupported(canWebGLBeCreated());
+  }, []);
+
+  if (!webglSupported) {
+    return (
+      <div className="bg-canvas-container" style={{ position: 'fixed', inset: 0, zIndex: -1 }}>
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(135deg, rgba(15, 15, 28, 1) 0%, rgba(30, 15, 50, 0.8) 50%, rgba(15, 15, 28, 1) 100%)',
+          animation: isPlaying ? 'pulse 3s ease-in-out infinite' : 'none'
+        }} />
+        <style>{`
+          @keyframes pulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   if (!isPlaying) {
     return (
       <div className="bg-canvas-container" style={{ position: 'fixed', inset: 0, zIndex: -1 }}>
