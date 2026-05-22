@@ -458,7 +458,7 @@ function App() {
         )}
 
         {/* 2. Immersive Center Paths Gallery - Scrollable Carousel */}
-        <div className="paths-gallery" style={{ overflowX: 'auto', overflowY: 'hidden', scrollBehavior: 'smooth', paddingBottom: '1rem' }}>
+        <div className="paths-gallery">
           {tracker.paths
             .filter(path => pathFilter === 'all' || path.mode === pathFilter)
             .map(path => {
