@@ -456,7 +456,7 @@ function App() {
 
                 {/* Path Details */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', paddingRight: '15px' }}>
-                  <span 
+                  <span
                     style={{
                       color: '#fff', fontSize: '0.9rem', fontWeight: 800,
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
@@ -464,8 +464,8 @@ function App() {
                   >
                     {path.name}
                   </span>
-                  <span style={{ color: '#a0a0c0', fontSize: '0.75rem' }}>
-                    Goal: {path.defaultDuration}m
+                  <span style={{ color: '#a0a0c0', fontSize: '0.65rem', textTransform: 'capitalize' }}>
+                    {path.mode} • {path.defaultDuration}m
                   </span>
                 </div>
 
@@ -551,12 +551,12 @@ function App() {
         >
           {/* Path Header Info */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', width: '100%', gap: '0.3rem' }}>
-            <span style={{ 
-              fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px', 
-              color: getModeColor(mode), background: `${getModeColor(mode)}15`, 
+            <span style={{
+              fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px',
+              color: getModeColor(mode), background: `${getModeColor(mode)}15`,
               padding: '0.2rem 0.7rem', borderRadius: '20px', border: `1px solid ${getModeColor(mode)}30`
             }}>
-              {mode} Path
+              Continue with {mode}
             </span>
             <h2 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#fff', margin: 0, letterSpacing: '-0.5px' }}>
               {activePath?.name}
