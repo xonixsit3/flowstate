@@ -27,6 +27,7 @@ function App() {
   const [pendingReflection, setPendingReflection] = useState(null);
   const sessionStartRef = useRef(null);
   const addSessionTimeRef = useRef(tracker.addSessionTime);
+  const [pathFilter, setPathFilter] = useState('all'); // 'all' or specific mode
 
   useEffect(() => {
     addSessionTimeRef.current = tracker.addSessionTime;
@@ -135,12 +136,25 @@ function App() {
 
   const startTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    // Break longer sessions into 15-minute chunks to work around browser setTimeout limits
+    const maxChunkMs = 15 * 60 * 1000;
     const totalMs = timerMinutes * 60 * 1000;
-    timerRef.current = setTimeout(() => {
-      stopSession();
-      endCurrentSession();
-      setIsPlaying(false);
-    }, totalMs);
+
+    const scheduleNextChunk = (remainingMs) => {
+      const chunkMs = Math.min(remainingMs, maxChunkMs);
+      timerRef.current = setTimeout(() => {
+        const newRemainingMs = remainingMs - chunkMs;
+        if (newRemainingMs > 0) {
+          scheduleNextChunk(newRemainingMs);
+        } else {
+          stopSession();
+          endCurrentSession();
+          setIsPlaying(false);
+        }
+      }, chunkMs);
+    };
+
+    scheduleNextChunk(totalMs);
   };
 
   const handleReflectionSubmit = (rating, label) => {
@@ -393,98 +407,152 @@ function App() {
       <BackgroundVisuals mode={mode} isPlaying={isPlaying} />
 
       <main className="main-content" style={{ zIndex: 1 }}>
-        {/* 1. Immersive Center Paths Gallery */}
-        <div className="paths-gallery">
-          {tracker.paths.map(path => {
-            const isSelected = path.id === tracker.selectedPathId;
-            const Icon = getModeIcon(path.mode);
-            const color = getModeColor(path.mode);
-
-            return (
-              <motion.div
-                key={path.id}
-                whileHover={{ scale: 1.03, y: -4 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => handlePathSelect(path.id)}
-                className={`gallery-card ${isSelected ? 'active' : ''}`}
-                style={{
-                  width: '135px',
-                  height: '135px',
-                  background: isSelected ? `${color}12` : 'rgba(255,255,255,0.02)',
-                  border: `1px solid ${isSelected ? color : 'rgba(255,255,255,0.08)'}`,
-                  borderRadius: '22px',
-                  padding: '1.1rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  position: 'relative',
-                  boxShadow: isSelected ? `0 12px 30px ${color}20` : 'none',
-                  transition: 'border 0.3s, background 0.3s'
-                }}
-              >
-                {/* Streak Badge */}
-                {path.currentStreak > 0 && (
-                  <div style={{ position: 'absolute', top: '10px', right: '10px', fontSize: '0.75rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '2px' }}>
-                    🔥 {path.currentStreak}
-                  </div>
-                )}
-
-                {/* Mode Icon */}
-                <div 
+        {/* 1. Paths Filter Tabs */}
+        {tracker.paths.length > 3 && (
+          <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', maxWidth: '600px', margin: '0 auto 1.5rem' }}>
+            <button
+              onClick={() => setPathFilter('all')}
+              style={{
+                padding: '0.4rem 0.9rem',
+                fontSize: '0.7rem',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '1px',
+                background: pathFilter === 'all' ? 'rgba(129, 140, 248, 0.2)' : 'transparent',
+                border: `1px solid ${pathFilter === 'all' ? '#818cf8' : 'rgba(255,255,255,0.15)'}`,
+                color: pathFilter === 'all' ? '#818cf8' : '#a0a0c0',
+                borderRadius: '12px',
+                cursor: 'pointer',
+                transition: 'all 0.2s'
+              }}
+            >
+              All Paths ({tracker.paths.length})
+            </button>
+            {['focus', 'break', 'meditate', 'detox', 'awaken'].map(m => {
+              const pathsInMode = tracker.paths.filter(p => p.mode === m);
+              if (pathsInMode.length === 0) return null;
+              const modeColor = getModeColor(m);
+              return (
+                <button
+                  key={m}
+                  onClick={() => setPathFilter(m)}
                   style={{
-                    width: '36px', height: '36px', borderRadius: '50%',
-                    background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: color, border: `1px solid ${color}20`
+                    padding: '0.4rem 0.9rem',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    textTransform: 'capitalize',
+                    letterSpacing: '1px',
+                    background: pathFilter === m ? `${modeColor}20` : 'transparent',
+                    border: `1px solid ${pathFilter === m ? modeColor : 'rgba(255,255,255,0.15)'}`,
+                    color: pathFilter === m ? modeColor : '#a0a0c0',
+                    borderRadius: '12px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
                   }}
                 >
-                  <Icon size={16} />
-                </div>
+                  {m} ({pathsInMode.length})
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-                {/* Path Details */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', paddingRight: '15px' }}>
-                  <span 
-                    style={{
-                      color: '#fff', fontSize: '0.9rem', fontWeight: 800,
-                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-                    }}
-                  >
-                    {path.name}
-                  </span>
-                  <span style={{ color: '#a0a0c0', fontSize: '0.75rem' }}>
-                    Goal: {path.defaultDuration}m
-                  </span>
-                </div>
+        {/* 2. Immersive Center Paths Gallery - Scrollable Carousel */}
+        <div className="paths-gallery">
+          {tracker.paths
+            .filter(path => pathFilter === 'all' || path.mode === pathFilter)
+            .map(path => {
+              const isSelected = path.id === tracker.selectedPathId;
+              const Icon = getModeIcon(path.mode);
+              const color = getModeColor(path.mode);
 
-                {/* Tiny Edit Settings Gear Button */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setModalEditPath(path);
-                    setIsPathModalOpen(true);
-                  }}
+              return (
+                <motion.div
+                  key={path.id}
+                  whileHover={{ scale: 1.03, y: -4 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => handlePathSelect(path.id)}
+                  className={`gallery-card ${isSelected ? 'active' : ''}`}
                   style={{
-                    position: 'absolute',
-                    bottom: '10px',
-                    right: '10px',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'rgba(255,255,255,0.3)',
+                    width: '135px',
+                    height: '135px',
+                    minWidth: '135px',
+                    background: isSelected ? `${color}12` : 'rgba(255,255,255,0.02)',
+                    border: `1px solid ${isSelected ? color : 'rgba(255,255,255,0.08)'}`,
+                    borderRadius: '22px',
+                    padding: '1.1rem',
                     cursor: 'pointer',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '2px',
-                    transition: 'color 0.2s'
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    position: 'relative',
+                    boxShadow: isSelected ? `0 12px 30px ${color}20` : 'none',
+                    transition: 'border 0.3s, background 0.3s',
+                    flexShrink: 0
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = '#fff'}
-                  onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.3)'}
                 >
-                  <Settings2 size={13} />
-                </button>
-              </motion.div>
-            );
-          })}
+                  {/* Streak Badge */}
+                  {path.currentStreak > 0 && (
+                    <div style={{ position: 'absolute', top: '10px', right: '10px', fontSize: '0.75rem', fontWeight: 800, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '2px' }}>
+                      🔥 {path.currentStreak}
+                    </div>
+                  )}
+
+                  {/* Mode Icon */}
+                  <div
+                    style={{
+                      width: '36px', height: '36px', borderRadius: '50%',
+                      background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      color: color, border: `1px solid ${color}20`
+                    }}
+                  >
+                    <Icon size={16} />
+                  </div>
+
+                  {/* Path Details */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', paddingRight: '15px' }}>
+                    <span
+                      style={{
+                        color: '#fff', fontSize: '0.9rem', fontWeight: 800,
+                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                      }}
+                    >
+                      {path.name}
+                    </span>
+                    <span style={{ color: '#a0a0c0', fontSize: '0.65rem', textTransform: 'capitalize' }}>
+                      {path.mode} • {path.defaultDuration}m
+                    </span>
+                  </div>
+
+                  {/* Tiny Edit Settings Gear Button */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setModalEditPath(path);
+                      setIsPathModalOpen(true);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      bottom: '10px',
+                      right: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'rgba(255,255,255,0.3)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '2px',
+                      transition: 'color 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#fff'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.3)'}
+                  >
+                    <Settings2 size={13} />
+                  </button>
+                </motion.div>
+              );
+            })}
 
           {/* Centered Add Path Option Card */}
           <motion.div
@@ -495,6 +563,7 @@ function App() {
             style={{
               width: '135px',
               height: '135px',
+              minWidth: '135px',
               background: 'rgba(255,255,255,0.01)',
               border: '1px dashed rgba(255,255,255,0.18)',
               borderRadius: '22px',
@@ -506,7 +575,8 @@ function App() {
               alignItems: 'center',
               gap: '0.5rem',
               color: '#a0a0c0',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              flexShrink: 0
             }}
           >
             <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -538,12 +608,12 @@ function App() {
         >
           {/* Path Header Info */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', width: '100%', gap: '0.3rem' }}>
-            <span style={{ 
-              fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px', 
-              color: getModeColor(mode), background: `${getModeColor(mode)}15`, 
+            <span style={{
+              fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px',
+              color: getModeColor(mode), background: `${getModeColor(mode)}15`,
               padding: '0.2rem 0.7rem', borderRadius: '20px', border: `1px solid ${getModeColor(mode)}30`
             }}>
-              {mode} Path
+              Continue with {mode}
             </span>
             <h2 style={{ fontSize: '1.45rem', fontWeight: 900, color: '#fff', margin: 0, letterSpacing: '-0.5px' }}>
               {activePath?.name}

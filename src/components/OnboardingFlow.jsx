@@ -201,7 +201,7 @@ export default function OnboardingFlow({ onComplete }) {
                   Unlock high-performance cognition, creative surges, and deep rest through advanced binaural beats and structured Kaizen habit loops.
                 </p>
                 <div className="pt-2 text-xs text-slate-500 italic">
-                  Powered by SQLite Native Storage for ultimate data reliability.
+                  Powered by FlowState for ultimate focus and productivity.
                 </div>
               </motion.div>
             )}
@@ -406,7 +406,7 @@ export default function OnboardingFlow({ onComplete }) {
                     <CheckCircle2 className="w-14 h-14 text-emerald-400" />
                   </motion.div>
                 </div>
-                <h2 className="text-2xl font-bold text-white">Initializing SQLite Engine</h2>
+                <h2 className="text-2xl font-bold text-white">Initializing FlowState</h2>
                 <p className="text-slate-400 text-xs max-w-xs mx-auto leading-relaxed">
                   Setting up native tables, applying key-value configurations, and preparing your binaural sound banks.
                 </p>

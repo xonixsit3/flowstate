@@ -214,12 +214,12 @@ export const setMode = (mode) => {
         pattern.interval = "2m";
         pattern.values = ["G2", "C3", "G3", "C4"]; // Deep C drone (Grounding)
     } else if (mode === "awaken") {
-        // 963Hz Solfeggio (Pineal Gland/Awakening) + 40Hz Gamma waves
+        // 963Hz Solfeggio (Pineal Gland/Awakening) + subtle 4Hz Theta for clarity (reduces distortion)
         const baseFreq = 963;
         oscLeft.frequency.rampTo(baseFreq, 3);
-        oscRight.frequency.rampTo(baseFreq + 40, 3);
-        autoFilter.frequency.rampTo(0.2, 3);
-        pattern.interval = "1m"; // Slower to prevent polyphony cutoff
-        pattern.values = ["E4", "G#4", "B4", "D#5"]; // E Major 7 (Bright, uplifting)
+        oscRight.frequency.rampTo(baseFreq + 4, 3);
+        autoFilter.frequency.rampTo(0.08, 3);
+        pattern.interval = "2m";
+        pattern.values = ["C3", "E3", "G3", "B3"]; // Lower octave to reduce high-freq harshness
     }
 }

@@ -1,45 +1,38 @@
-import { pipeline } from '@xenova/transformers';
-
-let classifier = null;
-let isInitializing = false;
-
+// Lightweight reflection analysis without external model dependencies
 const focusLabels = ['focused and productive', 'distracted and restless', 'tired and fatigued', 'calm and meditative', 'energized and awake'];
 
-export const initializeClassifier = async () => {
-  if (classifier) return classifier;
-  if (isInitializing) return null;
-
-  isInitializing = true;
-  try {
-    classifier = await pipeline('zero-shot-classification', 'Xenova/mobilebert-uncased');
-    return classifier;
-  } catch (e) {
-    console.error('Failed to load classifier:', e);
-    isInitializing = false;
-    return null;
-  }
+const keywordMaps = {
+  'focused and productive': ['focus', 'productive', 'accomplish', 'clear', 'engage', 'flow', 'deep', 'work', 'concentrate', 'attention'],
+  'energized and awake': ['energiz', 'awake', 'alert', 'active', 'power', 'intense', 'strong', 'vibrant'],
+  'calm and meditative': ['calm', 'meditat', 'peace', 'zen', 'relax', 'seren', 'quiet', 'still', 'tranquil'],
+  'tired and fatigued': ['tired', 'fatigued', 'exhaust', 'drain', 'sleep', 'worn', 'weary'],
+  'distracted and restless': ['distract', 'restless', 'unfocus', 'scatter', 'jumpy', 'antsy', 'fidget']
 };
 
 export const analyzeReflection = async (reflectionText) => {
   if (!reflectionText || reflectionText.trim().length === 0) {
-    return { category: 'neutral', confidence: 0 };
+    return { category: 'calm and meditative', confidence: 0.5 };
   }
 
-  try {
-    const clf = await initializeClassifier();
-    if (!clf) return { category: 'unknown', confidence: 0 };
+  const lowerText = reflectionText.toLowerCase();
+  const scores = {};
 
-    const result = await clf(reflectionText, focusLabels, { multi_label: false });
-    
-    return {
-      category: result.labels[0],
-      confidence: result.scores[0],
-      scores: Object.fromEntries(result.labels.map((label, i) => [label, result.scores[i]]))
-    };
-  } catch (e) {
-    console.error('Reflection analysis failed:', e);
-    return { category: 'unknown', confidence: 0 };
+  for (const [category, keywords] of Object.entries(keywordMaps)) {
+    const matchCount = keywords.filter(kw => lowerText.includes(kw)).length;
+    scores[category] = matchCount > 0 ? matchCount / keywords.length : 0;
   }
+
+  const topCategory = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+
+  // If no strong match found, default to 'focused and productive'
+  const category = topCategory && topCategory[1] > 0 ? topCategory[0] : 'focused and productive';
+  const confidence = topCategory ? topCategory[1] : 0.5;
+
+  return {
+    category,
+    confidence,
+    scores
+  };
 };
 
 export const categorizeReflectionBatch = async (reflections) => {
@@ -68,12 +61,12 @@ export const getReflectionInsights = (recentReflections) => {
 
   const categoryCount = {};
   recentReflections.forEach(refl => {
-    const cat = refl.analysis?.category || 'unknown';
+    const cat = refl.analysis?.category || 'focused and productive';
     categoryCount[cat] = (categoryCount[cat] || 0) + 1;
   });
 
-  const dominantMood = Object.entries(categoryCount).sort((a, b) => b[1] - a[1])[0][0];
-  
+  const dominantMood = Object.entries(categoryCount).sort((a, b) => b[1] - a[1])[0]?.[0] || 'focused and productive';
+
   const moodInsights = {
     'focused and productive': {
       insight: 'You\'re in your flow! Protect these high-focus sessions.',
@@ -99,6 +92,6 @@ export const getReflectionInsights = (recentReflections) => {
 
   return {
     dominantMood,
-    ...moodInsights[dominantMood]
+    ...(moodInsights[dominantMood] || moodInsights['focused and productive'])
   };
 };
