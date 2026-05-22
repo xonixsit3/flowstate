@@ -1,23 +1,12 @@
-import { pipeline } from '@xenova/transformers';
-
-let classifier = null;
-let isInitializing = false;
-
+// Lightweight reflection analysis without external model dependencies
 const focusLabels = ['focused and productive', 'distracted and restless', 'tired and fatigued', 'calm and meditative', 'energized and awake'];
 
-export const initializeClassifier = async () => {
-  if (classifier) return classifier;
-  if (isInitializing) return null;
-
-  isInitializing = true;
-  try {
-    classifier = await pipeline('zero-shot-classification', 'Xenova/mobilebert-uncased');
-    return classifier;
-  } catch (e) {
-    console.error('Failed to load classifier:', e);
-    isInitializing = false;
-    return null;
-  }
+const keywordMaps = {
+  'focused and productive': ['focused', 'productive', 'accomplished', 'clear', 'engaged', 'flow', 'deep', 'work'],
+  'energized and awake': ['energized', 'awake', 'alert', 'active', 'power', 'intense', 'strong'],
+  'calm and meditative': ['calm', 'meditative', 'peaceful', 'zen', 'relax', 'serene', 'quiet'],
+  'tired and fatigued': ['tired', 'fatigued', 'exhausted', 'drain', 'sleepy', 'worn'],
+  'distracted and restless': ['distracted', 'restless', 'unfocused', 'scatter', 'jumpy', 'antsy']
 };
 
 export const analyzeReflection = async (reflectionText) => {
@@ -25,21 +14,23 @@ export const analyzeReflection = async (reflectionText) => {
     return { category: 'neutral', confidence: 0 };
   }
 
-  try {
-    const clf = await initializeClassifier();
-    if (!clf) return { category: 'unknown', confidence: 0 };
+  const lowerText = reflectionText.toLowerCase();
+  const scores = {};
 
-    const result = await clf(reflectionText, focusLabels, { multi_label: false });
-    
-    return {
-      category: result.labels[0],
-      confidence: result.scores[0],
-      scores: Object.fromEntries(result.labels.map((label, i) => [label, result.scores[i]]))
-    };
-  } catch (e) {
-    console.error('Reflection analysis failed:', e);
-    return { category: 'unknown', confidence: 0 };
+  for (const [category, keywords] of Object.entries(keywordMaps)) {
+    const matchCount = keywords.filter(kw => lowerText.includes(kw)).length;
+    scores[category] = matchCount / keywords.length;
   }
+
+  const topCategory = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+  const category = topCategory ? topCategory[0] : 'unknown';
+  const confidence = topCategory ? topCategory[1] : 0;
+
+  return {
+    category,
+    confidence,
+    scores
+  };
 };
 
 export const categorizeReflectionBatch = async (reflections) => {
