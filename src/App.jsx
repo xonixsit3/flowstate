@@ -135,12 +135,25 @@ function App() {
 
   const startTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    // Break longer sessions into 15-minute chunks to work around browser setTimeout limits
+    const maxChunkMs = 15 * 60 * 1000;
     const totalMs = timerMinutes * 60 * 1000;
-    timerRef.current = setTimeout(() => {
-      stopSession();
-      endCurrentSession();
-      setIsPlaying(false);
-    }, totalMs);
+
+    const scheduleNextChunk = (remainingMs) => {
+      const chunkMs = Math.min(remainingMs, maxChunkMs);
+      timerRef.current = setTimeout(() => {
+        const newRemainingMs = remainingMs - chunkMs;
+        if (newRemainingMs > 0) {
+          scheduleNextChunk(newRemainingMs);
+        } else {
+          stopSession();
+          endCurrentSession();
+          setIsPlaying(false);
+        }
+      }, chunkMs);
+    };
+
+    scheduleNextChunk(totalMs);
   };
 
   const handleReflectionSubmit = (rating, label) => {
