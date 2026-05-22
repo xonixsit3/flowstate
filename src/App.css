@@ -206,6 +206,12 @@
   padding: 1.2rem 0.5rem;
   margin: 0;
   flex-shrink: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.paths-gallery::-webkit-scrollbar {
+  display: none;
 }
 
 .gallery-card {
