@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Brain, Coffee, Eye, Shield, Sun, Trash2, Save } from 'lucide-react';
+import { X, Brain, Coffee, Eye, Shield, Sun, Trash2, Save, Volume2, VolumeX } from 'lucide-react';
 import { pathTemplates } from '../utils/pathTemplates';
+import { setMode as setAudioMode, startSession, stopSession, initAudio } from '../audioEngine';
 
 export default function PathSettingsModal({ isOpen, onClose, onSubmit, onDelete, path }) {
   const [name, setName] = useState('');
   const [mode, setMode] = useState('focus');
   const [duration, setDuration] = useState(15);
+  const [previewMode, setPreviewMode] = useState(null);
 
   const isEditMode = !!path;
 
@@ -22,6 +24,31 @@ export default function PathSettingsModal({ isOpen, onClose, onSubmit, onDelete,
       setDuration(15);
     }
   }, [path, isOpen, isEditMode]);
+
+  // Cleanup audio preview when modal closes
+  useEffect(() => {
+    return () => {
+      if (previewMode) {
+        stopSession();
+        setPreviewMode(null);
+      }
+    };
+  }, [previewMode]);
+
+  const handlePreviewMode = async (modeId) => {
+    if (previewMode === modeId) {
+      stopSession();
+      setPreviewMode(null);
+    } else {
+      if (previewMode) {
+        stopSession();
+      }
+      await initAudio();
+      setAudioMode(modeId);
+      startSession();
+      setPreviewMode(modeId);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -104,10 +131,13 @@ export default function PathSettingsModal({ isOpen, onClose, onSubmit, onDelete,
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
               
               {!isEditMode && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ fontSize: '0.75rem', color: '#a0a0c0', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
-                    Templates
-                  </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', paddingBottom: '0.6rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <label style={{ fontSize: '0.75rem', color: '#a0a0c0', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+                      📋 Quick Start Templates
+                    </label>
+                    <span style={{ fontSize: '0.65rem', color: '#a0a0c0' }}>(click to apply)</span>
+                  </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                     {pathTemplates.map((template) => {
                       const isSelected = name === template.name && mode === template.mode && duration === template.duration;
@@ -124,10 +154,11 @@ export default function PathSettingsModal({ isOpen, onClose, onSubmit, onDelete,
                             padding: '0.7rem',
                             color: '#fff',
                             cursor: 'pointer',
-                            minHeight: '74px'
+                            minHeight: '74px',
+                            transition: 'all 0.2s'
                           }}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', alignItems: 'flex-start' }}>
                             <span style={{ fontSize: '0.72rem', fontWeight: 800 }}>{template.name}</span>
                             <span style={{ fontSize: '0.65rem', color: '#a0a0c0', fontWeight: 700 }}>{template.duration}m</span>
                           </div>
@@ -169,49 +200,82 @@ export default function PathSettingsModal({ isOpen, onClose, onSubmit, onDelete,
               </div>
 
               {/* Mode Selection */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <label style={{ fontSize: '0.75rem', color: '#a0a0c0', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
-                  Frequency Mode
-                </label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', paddingBottom: '0.6rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <label style={{ fontSize: '0.75rem', color: '#a0a0c0', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+                    🎵 Binaural Frequency Mode
+                  </label>
+                  <span style={{ fontSize: '0.65rem', color: '#a0a0c0' }}>(preview with 🔊)</span>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '0.4rem' }}>
                   {modesList.map(m => {
                     const Icon = m.icon;
                     const isSelected = mode === m.id;
+                    const isPlaying = previewMode === m.id;
                     return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setMode(m.id)}
-                        style={{
-                          background: isSelected ? m.color : 'rgba(0,0,0,0.3)',
-                          border: `1px solid ${isSelected ? m.color : 'rgba(255,255,255,0.08)'}`,
-                          borderRadius: '12px',
-                          padding: '0.6rem 0.2rem',
-                          color: isSelected ? '#fff' : '#a0a0c0',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                          transition: 'all 0.2s',
-                          boxShadow: isSelected ? `0 4px 12px ${m.color}30` : 'none'
-                        }}
-                      >
-                        <Icon size={16} />
-                        <span style={{ fontSize: '0.65rem', fontWeight: isSelected ? 700 : 400 }}>{m.label}</span>
-                      </button>
+                      <div key={m.id} style={{ position: 'relative' }}>
+                        <button
+                          type="button"
+                          onClick={() => setMode(m.id)}
+                          style={{
+                            width: '100%',
+                            background: isSelected ? m.color : 'rgba(0,0,0,0.3)',
+                            border: `1px solid ${isSelected ? m.color : 'rgba(255,255,255,0.08)'}`,
+                            borderRadius: '12px',
+                            padding: '0.6rem 0.2rem',
+                            color: isSelected ? '#fff' : '#a0a0c0',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            transition: 'all 0.2s',
+                            boxShadow: isSelected ? `0 4px 12px ${m.color}30` : 'none'
+                          }}
+                        >
+                          <Icon size={16} />
+                          <span style={{ fontSize: '0.65rem', fontWeight: isSelected ? 700 : 400 }}>{m.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handlePreviewMode(m.id);
+                          }}
+                          style={{
+                            position: 'absolute',
+                            bottom: '-8px',
+                            right: '-8px',
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '50%',
+                            background: isPlaying ? m.color : 'rgba(255,255,255,0.1)',
+                            border: `1px solid ${isPlaying ? m.color : 'rgba(255,255,255,0.2)'}`,
+                            color: isPlaying ? '#fff' : '#a0a0c0',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            fontSize: '12px'
+                          }}
+                          title={isPlaying ? 'Stop preview' : 'Preview sound'}
+                        >
+                          {isPlaying ? <VolumeX size={12} /> : <Volume2 size={12} />}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
               {/* Duration Slider */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ fontSize: '0.75rem', color: '#a0a0c0', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
-                    Daily Goal Duration
+                    ⏱️ Daily Goal Duration
                   </label>
-                  <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#fff' }}>{duration}m</span>
+                  <span style={{ fontSize: '1rem', fontWeight: 800, color: activeColor, background: `${activeColor}15`, padding: '0.3rem 0.6rem', borderRadius: '8px' }}>{duration}m</span>
                 </div>
                 <input
                   type="range"
